@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editable Footwear Challan</title>
+    <style>
+        /* পিডিএফে বাড়তি লেখা হাইড করার জন্য মার্জিন */
+        @page { size: auto; margin: 5mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body { font-family: 'Arial', sans-serif; background: #fff; margin: 0; padding: 10px; }
+        .container { width: 210mm; margin: auto; padding: 5mm; background: white; position: relative; }
+        .header-box { border: 1.5px solid #000; text-align: center; padding: 8px; margin-bottom: 2px; }
+        .header-box input { border: none; font-size: 20px; font-weight: bold; width: 100%; text-align: center; outline: none; background: transparent; }
+        
+        /* ডেট সেকশন */
+        .date-section { display: flex; justify-content: flex-end; align-items: center; padding: 5px 0 10px 0; font-weight: bold; font-size: 14px; white-space: nowrap; }
+        .date-section label { margin-right: 8px; }
+        .date-section input { border: none; text-align: left; width: 90px; font-weight: bold; outline: none; background: transparent; }
+
+        table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed; }
+        th, td { border: 1px solid #000; padding: 0; text-align: center; font-size: 12px; font-weight: bold; position: relative; }
+        th { background-color: #f2f2f2 !important; padding: 6px 2px; }
+
+        input, textarea { width: 100%; border: none !important; outline: none !important; background: transparent; font-weight: bold; font-family: inherit; font-size: 12px; text-align: center; display: block; padding: 8px 2px; margin: 0; }
+        textarea { resize: none; overflow: hidden; height: auto; }
+
+        .total-bg { background-color: #e6f2ff !important; width: 60px; }
+        
+        /* ডিলিট বাটন */
+        .del-btn { position: absolute; left: -25px; top: 50%; transform: translateY(-50%); background: #ff4d4d; color: white; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; display: none; align-items: center; justify-content: center; z-index: 100; }
+        #hTableBody tr:last-child .del-btn { display: flex; }
+
+        /* কার্টুন/ব্যাগ এডিটেবল ঘর */
+        .editable-cell { text-align: left !important; padding-left: 10px !important; }
+        .editable-cell input { display: inline-block; width: 95%; text-align: left; padding: 8px 0; font-size: 13px; }
+
+        .grand-total-row { background-color: #ffffcc !important; height: 40px; }
+        .final-sum { color: red; font-size: 16px; }
+
+        /* লোগো ও বাটন */
+        .no-print-area { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 1000; }
+        .fmf-logo { width: 60px; height: 60px; border-radius: 50%; border: 2px solid red; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1a1a2e; color: white; padding: 2px; }
+        .fmf-logo .fmf-text { color: red; font-weight: bold; font-size: 14px; line-height: 1; }
+        .fmf-logo .nayon-text { font-size: 9px; color: #fff; }
+
+        .button-bar { background: #333; padding: 12px 10px; border-radius: 25px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        button { width: 90px; padding: 7px; font-weight: bold; cursor: pointer; border-radius: 12px; border: none; font-size: 12px; }
+        .btn-add { background: #fff; }
+        .btn-size { background: #ffc107; }
+        .btn-merge { background: #007bff; color: white; }
+        .btn-pdf { background: #28a745; color: white; }
+
+        @media print { .no-print-area, .del-btn { display: none !important; } body { padding: 0; } .container { width: 100%; margin: 0; padding: 5mm; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-box"><input type="text" value="" placeholder="এখানে টাইটেল লিখুন..."></div>
+    <div class="date-section"><label>Date:</label><input type="text" id="currentDate" value=""></div>
+    
+    <table id="challanTable">
+        <thead>
+            <tr>
+                <th rowspan="2" style="width: 65px;">Order No</th>
+                <th rowspan="2" style="width: 55px;">Job No</th>
+                <th rowspan="2" style="width: 95px;">Colour</th>
+                <th colspan="1" id="hSizeParent">Size</th>
+                <th rowspan="2" class="total-bg">Total</th>
+            </tr>
+            <tr id="hSizeHeader">
+                <th><input type="tel" class="size-val" value="40"></th>
+            </tr>
+        </thead>
+        <tbody id="hTableBody"></tbody>
+        <tfoot>
+            <tr style="height: 35px;">
+                <td colspan="3" style="text-align: right; padding-right: 15px;">Size Total:</td>
+                <td class="v-total-cell" style="color: blue;">0</td>
+                <td id="hGrandTotal" class="total-bg">0</td>
+            </tr>
+            <tr style="height: 35px;">
+                <td colspan="3" class="editable-cell">
+                    <input type="text" value="Cartoon: " placeholder="এখানে কার্টুন বা ব্যাগ লিখুন...">
+                </td>
+                <td id="emptyFill" colspan="2"></td>
+            </tr>
+            <tr class="grand-total-row">
+                <td id="grandLabel" colspan="4" style="text-align: right; padding-right: 15px;">Grand Total:</td>
+                <td id="finalTotal" class="final-sum">0</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<div class="no-print-area">
+    <div class="fmf-logo">
+        <span class="fmf-text">FMF</span>
+        <span class="nayon-text">Nayon</span>
+    </div>
+    <div class="button-bar">
+        <button class="btn-add" onclick="addRow()">+ রো</button>
+        <button class="btn-size" onclick="addSize()">+ সাইজ</button>
+        <button class="btn-merge" onclick="mergeCells()">✨ মার্জ</button>
+        <button class="btn-pdf" onclick="window.print()">Save PDF</button>
+    </div>
+</div>
+
+<script>
+    let sizeCount = 1;
+
+    // আজকের ডেট অটোমেটিক সেট করার ফাংশন
+    function setTodayDate() {
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        document.getElementById('currentDate').value = `${day}/${month}/${year}`;
+    }
+
+    function addRow() {
+        const tbody = document.getElementById('hTableBody');
+        const tr = document.createElement('tr');
+        let cells = '';
+        for(let i=0; i<sizeCount; i++) cells += '<td><input type="tel" class="hv" oninput="this.value = this.value.replace(/[^0-9]/g, \'\'); calc();"></td>';
+        
+        tr.innerHTML = `
+            <td>
+                <button class="del-btn" onclick="this.closest('tr').remove(); calc();">✖</button>
+                <textarea rows="1"></textarea>
+            </td>
+            <td><textarea rows="1"></textarea></td>
+            <td><textarea rows="1"></textarea></td>
+            ${cells}
+            <td class="h-row-total total-bg">0</td>`;
+        tbody.appendChild(tr);
+    }
+
+    function addSize() {
+        const allSizeInputs = document.querySelectorAll('.size-val');
+        const lastInput = allSizeInputs[allSizeInputs.length - 1];
+        let lastNum = parseInt(lastInput.value) || 0;
+        
+        sizeCount++;
+        document.getElementById('hSizeParent').colSpan = sizeCount;
+        document.getElementById('emptyFill').colSpan = sizeCount; 
+        document.getElementById('grandLabel').colSpan = 3 + sizeCount; 
+        
+        const th = document.createElement('th');
+        th.innerHTML = `<input type="tel" class="size-val" value="${lastNum + 1}">`;
+        document.getElementById('hSizeHeader').appendChild(th);
+        
+        const vRow = document.querySelector(".v-total-cell").parentNode;
+        const newTd = document.createElement('td');
+        newTd.className = 'v-total-cell'; newTd.style.color = 'blue'; newTd.innerText = '0';
+        vRow.insertBefore(newTd, vRow.cells[vRow.cells.length - 1]);
+        
+        document.querySelectorAll("#hTableBody tr").forEach(row => {
+            const td = document.createElement('td');
+            td.innerHTML = '<input type="tel" class="hv" oninput="this.value = this.value.replace(/[^0-9]/g, \'\'); calc();">';
+            row.insertBefore(td, row.cells[row.cells.length - 1]);
+        });
+        calc();
+    }
+
+    function mergeCells() {
+        const rows = document.getElementById('hTableBody').rows;
+        for (let r = 0; r < rows.length; r++) {
+            for (let c = 0; c < 3; c++) { rows[r].cells[c].style.display = ""; rows[r].cells[c].rowSpan = 1; }
+        }
+        for (let col = 0; col < 3; col++) {
+            for (let i = rows.length - 1; i > 0; i--) {
+                let cur = rows[i].cells[col].querySelector('textarea').value.trim();
+                let pre = rows[i-1].cells[col].querySelector('textarea').value.trim();
+                if (cur && cur === pre) {
+                    rows[i-1].cells[col].rowSpan = (rows[i].cells[col].rowSpan || 1) + 1;
+                    rows[i].cells[col].style.display = 'none';
+                }
+            }
+        }
+    }
+
+    function calc() {
+        let rows = document.querySelectorAll("#hTableBody tr"), totalGrand = 0;
+        let colTotals = new Array(sizeCount).fill(0);
+        rows.forEach(r => {
+            let rSum = 0;
+            r.querySelectorAll(".hv").forEach((inp, i) => {
+                let v = Number(inp.value) || 0; rSum += v; colTotals[i] += v;
+            });
+            r.querySelector(".h-row-total").innerText = rSum;
+            totalGrand += rSum;
+        });
+        document.querySelectorAll(".v-total-cell").forEach((td, i) => td.innerText = colTotals[i]);
+        document.getElementById("hGrandTotal").innerText = totalGrand;
+        document.getElementById("finalTotal").innerText = totalGrand;
+    }
+
+    window.onload = () => { 
+        setTodayDate(); 
+        addRow(); // এখন লোড হওয়ার পর মাত্র ১টি রো আসবে
+    };
+</script>
+</body>
+</html>
